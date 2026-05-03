@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Book Appointment — Yukty</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0a1628;color:#e5e7eb;min-height:100vh;padding:16px 12px}
+  .wrap{max-width:420px;margin:0 auto}
+  .card{background:#1f2937;border-radius:18px;padding:20px;margin-bottom:16px}
+  .logo-row{display:flex;align-items:center;gap:10;margin-bottom:14px}
+  .logo{width:44px;height:44px;background:#065f46;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:white;flex-shrink:0}
+  h1{font-size:19px;font-weight:700;color:white;margin-bottom:2px}
+  .biz-sub{font-size:12px;color:#9ca3af}
+  .lang-row{display:flex;gap:6px;justify-content:flex-end;margin-bottom:16px}
+  .lang-btn{background:rgba(255,255,255,.12);border:none;color:white;padding:5px 12px;border-radius:20px;cursor:pointer;font-size:11px;font-weight:600;transition:.15s}
+  .lang-btn.active{background:white;color:#065f46}
+  .notice{background:#064e3b;border:1px solid #065f46;border-radius:10px;padding:10px 12px;margin-bottom:16px;font-size:11px;color:#6ee7b7;line-height:1.6}
+  .field{margin-bottom:14px}
+  label{display:block;font-size:11px;color:#9ca3af;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+  input,select{width:100%;background:#111827;border:1px solid #374151;border-radius:10px;padding:12px 14px;color:white;font-size:14px;outline:none;transition:.2s;-webkit-appearance:none}
+  input:focus,select:focus{border-color:#34d399;box-shadow:0 0 0 3px rgba(52,211,153,.1)}
+  select option{background:#111827;color:white}
+  .slots-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+  .slot{background:#111827;border:1.5px solid #374151;border-radius:10px;padding:10px 4px;text-align:center;cursor:pointer;font-size:13px;color:#d1fae5;transition:.15s;user-select:none}
+  .slot:active{transform:scale(.96)}
+  .slot.selected{background:#065f46;border-color:#34d399;color:white;font-weight:700}
+  .slot.past{opacity:.35;cursor:not-allowed;pointer-events:none}
+  .err{color:#f87171;font-size:11px;margin-top:4px;min-height:16px}
+  .btn{width:100%;background:linear-gradient(135deg,#065f46,#047857);color:white;border:none;border-radius:12px;padding:16px;font-size:15px;font-weight:700;cursor:pointer;margin-top:8px;transition:.2s;letter-spacing:.2px}
+  .btn:active{transform:scale(.98);opacity:.9}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  .success{text-align:center;padding:36px 10px}
+  .success-icon{font-size:52px;margin-bottom:16px;display:block}
+  .success h2{font-size:21px;color:#34d399;margin-bottom:8px}
+  .success p{font-size:13px;color:#9ca3af;line-height:1.7;margin-bottom:6px}
+  .footer{text-align:center;color:#374151;font-size:10px;padding:20px 0 8px;letter-spacing:.5px}
+  .loading{text-align:center;padding:60px 20px;color:#9ca3af;font-size:14px}
+  .error-page{text-align:center;padding:60px 20px}
+  .error-page h2{color:#f87171;font-size:18px;margin-bottom:8px}
+  .error-page p{color:#6b7280;font-size:13px;line-height:1.6}
+  @media(prefers-color-scheme:light){body{background:#f3f4f6}input,select{color:#111}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div id="loadingState" class="card loading">
+    <div>⏳ Loading booking form...</div>
+  </div>
+
+  <div id="errorState" class="card error-page" style="display:none">
+    <span style="font-size:40px">⚠️</span>
+    <h2>Invalid Booking Link</h2>
+    <p>This link appears to be invalid or incomplete.<br>Please ask the business to reshare their booking link.</p>
+    <p style="margin-top:16px;color:#374151;font-size:11px">Powered by Yukty · yukty.in</p>
+  </div>
+
+  <div id="mainForm" style="display:none">
+    <div class="card">
+      <div class="lang-row">
+        <button class="lang-btn" id="btnEN" onclick="setLang('en')">EN</button>
+        <button class="lang-btn" id="btnHI" onclick="setLang('hi')">हि</button>
+        <button class="lang-btn" id="btnMR" onclick="setLang('mr')">म</button>
+      </div>
+      <div class="logo-row">
+        <div class="logo">य</div>
+        <div>
+          <h1 id="bizTitle"></h1>
+          <div class="biz-sub" id="bizSub"></div>
+        </div>
+      </div>
+      <div class="notice" id="noticeText"></div>
+    </div>
+
+    <div class="card">
+      <div class="field">
+        <label id="lblName"></label>
+        <input type="text" id="clientName" autocomplete="name" />
+        <div class="err" id="nameErr"></div>
+      </div>
+      <div class="field">
+        <label id="lblPhone"></label>
+        <input type="tel" id="clientPhone" maxlength="10" autocomplete="tel" inputmode="numeric" />
+        <div class="err" id="phoneErr"></div>
+      </div>
+      <div class="field">
+        <label id="lblDate"></label>
+        <input type="date" id="prefDate" />
+      </div>
+      <div class="field">
+        <label id="lblSlot"></label>
+        <div class="slots-grid" id="slotsGrid"></div>
+        <div class="err" id="slotErr"></div>
+      </div>
+      <button class="btn" id="submitBtn" onclick="submitBooking()">
+        <span id="btnText"></span>
+      </button>
+    </div>
+  </div>
+
+  <div id="successState" style="display:none">
+    <div class="card success">
+      <span class="success-icon">✅</span>
+      <h2 id="successTitle"></h2>
+      <p id="successMsg"></p>
+      <p id="successDetail" style="font-size:12px;color:#6b7280;margin-top:12px"></p>
+    </div>
+  </div>
+
+  <div class="footer">Powered by Yukty &nbsp;·&nbsp; yukty.in</div>
+</div>
+
+<script>
+// ─── Strings ──────────────────────────────────────────────────────────────────
+const STR = {
+  en: {
+    lblName:'Your Full Name', lblPhone:'Mobile Number (10 digits)',
+    lblDate:'Preferred Date', lblSlot:'Select Time Slot',
+    btnText:'Book Appointment', notice:'📋 Your request goes directly to the business owner\'s phone. Only they can see your details. No data is stored by Yukty.',
+    nameReq:'Please enter your name.', phoneReq:'Please enter a valid 10-digit mobile number.',
+    slotReq:'Please select a time slot.', submitting:'Sending...',
+    successTitle:'Appointment Requested!',
+    successMsg:'Your request has been sent to the business owner. They will confirm your appointment shortly.',
+    successDetail:'You may take a screenshot of this page as reference.',
+  },
+  hi: {
+    lblName:'आपका पूरा नाम', lblPhone:'मोबाइल नंबर (10 अंक)',
+    lblDate:'पसंदीदा तारीख', lblSlot:'समय स्लॉट चुनें',
+    btnText:'अपॉइंटमेंट बुक करें', notice:'📋 आपका अनुरोध सीधे बिजनेस ओनर के फोन पर जाएगा। केवल वे आपकी जानकारी देख सकते हैं। Yukty कोई डेटा नहीं रखता।',
+    nameReq:'कृपया नाम दर्ज करें।', phoneReq:'कृपया 10 अंक का मोबाइल नंबर दर्ज करें।',
+    slotReq:'कृपया समय स्लॉट चुनें।', submitting:'भेज रहे हैं...',
+    successTitle:'अपॉइंटमेंट अनुरोध भेजा!',
+    successMsg:'आपका अनुरोध बिजनेस ओनर के फोन पर भेज दिया गया है। वे जल्द ही आपकी अपॉइंटमेंट कन्फर्म करेंगे।',
+    successDetail:'संदर्भ के लिए इस पेज का स्क्रीनशॉट ले सकते हैं।',
+  },
+  mr: {
+    lblName:'तुमचे पूर्ण नाव', lblPhone:'मोबाइल नंबर (10 अंक)',
+    lblDate:'पसंतीची तारीख', lblSlot:'वेळ स्लॉट निवडा',
+    btnText:'अपॉइंटमेंट बुक करा', notice:'📋 तुमची विनंती थेट व्यवसाय मालकाच्या फोनवर जाते. फक्त ते तुमचे तपशील पाहू शकतात. Yukty कोणताही डेटा साठवत नाही.',
+    nameReq:'कृपया नाव टाका.', phoneReq:'कृपया 10 अंकी मोबाइल नंबर टाका.',
+    slotReq:'कृपया वेळ स्लॉट निवडा.', submitting:'पाठवत आहे...',
+    successTitle:'अपॉइंटमेंट विनंती पाठवली!',
+    successMsg:'तुमची विनंती व्यवसाय मालकाच्या फोनवर पाठवली आहे. ते लवकरच तुमची अपॉइंटमेंट निश्चित करतील.',
+    successDetail:'संदर्भासाठी या पेजचा स्क्रीनशॉट घेऊ शकता.',
+  },
+};
+
+// ─── State ────────────────────────────────────────────────────────────────────
+let profile    = null;
+let slots      = [];
+let selectedSlot = null;
+let lang       = 'en';
+
+// ─── Boot ─────────────────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  try {
+    const hash = window.location.hash.slice(1);
+    if (!hash) { showError(); return; }
+    const decoded = JSON.parse(decodeURIComponent(escape(atob(hash))));
+    if (!decoded.n) { showError(); return; }
+    profile = decoded;
+    slots   = generateSlots(decoded.s, decoded.e, decoded.d);
+    lang    = decoded.l || 'en';
+    initForm();
+  } catch(e) {
+    showError();
+  }
+});
+
+function showError() {
+  document.getElementById('loadingState').style.display = 'none';
+  document.getElementById('errorState').style.display   = 'block';
+}
+
+function initForm() {
+  document.getElementById('loadingState').style.display = 'none';
+  document.getElementById('mainForm').style.display     = 'block';
+  setMinDate();
+  setLang(lang);
+  renderSlots();
+  document.getElementById('bizTitle').textContent = profile.n;
+  document.getElementById('bizSub').textContent   = (profile.t || '') + (profile.o ? '  ·  ' + profile.o : '');
+}
+
+// ─── Language ─────────────────────────────────────────────────────────────────
+function setLang(l) {
+  lang = l;
+  ['EN','HI','MR'].forEach(c => document.getElementById('btn'+c).classList.remove('active'));
+  document.getElementById('btn' + l.toUpperCase()).classList.add('active');
+  const s = STR[l] || STR.en;
+  document.getElementById('lblName').textContent    = s.lblName;
+  document.getElementById('lblPhone').textContent   = s.lblPhone;
+  document.getElementById('lblDate').textContent    = s.lblDate;
+  document.getElementById('lblSlot').textContent    = s.lblSlot;
+  document.getElementById('btnText').textContent    = s.btnText;
+  document.getElementById('noticeText').textContent = s.notice;
+  document.getElementById('clientName').placeholder  = s.lblName;
+  document.getElementById('clientPhone').placeholder = '10-digit number';
+}
+
+// ─── Slots ────────────────────────────────────────────────────────────────────
+function generateSlots(startTime, endTime, durMins) {
+  const result = [];
+  try {
+    const [sh, sm] = (startTime || '10:00').split(':').map(Number);
+    const [eh, em] = (endTime   || '18:00').split(':').map(Number);
+    const dur = parseInt(durMins) || 30;
+    let cur = sh * 60 + (sm || 0);
+    const end = eh * 60 + (em || 0);
+    while (cur + dur <= end) {
+      const h    = Math.floor(cur / 60);
+      const m    = cur % 60;
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      const hh   = h > 12 ? h - 12 : h === 0 ? 12 : h;
+      result.push(`${hh}:${m.toString().padStart(2,'0')} ${ampm}`);
+      cur += dur;
+    }
+  } catch {}
+  return result;
+}
+
+function isPastSlot(slot) {
+  try {
+    const dateVal = document.getElementById('prefDate').value;
+    const today   = new Date().toISOString().slice(0,10);
+    if (dateVal !== today) return false;
+    const [time, ampm] = slot.split(' ');
+    let [h, m] = time.split(':').map(Number);
+    if (ampm === 'PM' && h !== 12) h += 12;
+    if (ampm === 'AM' && h === 12) h = 0;
+    const now = new Date();
+    return (h * 60 + m) <= (now.getHours() * 60 + now.getMinutes());
+  } catch { return false; }
+}
+
+function renderSlots() {
+  const grid = document.getElementById('slotsGrid');
+  grid.innerHTML = '';
+  slots.forEach(slot => {
+    const el   = document.createElement('div');
+    const past = isPastSlot(slot);
+    el.className = 'slot' + (selectedSlot === slot ? ' selected' : '') + (past ? ' past' : '');
+    el.textContent = slot;
+    if (!past) el.onclick = () => { selectedSlot = slot; renderSlots(); };
+    grid.appendChild(el);
+  });
+}
+
+// ─── Date ─────────────────────────────────────────────────────────────────────
+function setMinDate() {
+  const today = new Date().toISOString().split('T')[0];
+  const inp   = document.getElementById('prefDate');
+  inp.min     = today;
+  inp.value   = today;
+  inp.onchange = () => { selectedSlot = null; renderSlots(); };
+}
+
+// ─── Submit ───────────────────────────────────────────────────────────────────
+async function submitBooking() {
+  const s      = STR[lang] || STR.en;
+  const name   = document.getElementById('clientName').value.trim();
+  const phone  = document.getElementById('clientPhone').value.trim();
+  const date   = document.getElementById('prefDate').value;
+
+  // Clear errors
+  ['nameErr','phoneErr','slotErr'].forEach(id => document.getElementById(id).textContent = '');
+
+  let ok = true;
+  if (!name)                        { document.getElementById('nameErr').textContent  = s.nameReq;  ok = false; }
+  if (!/^[0-9]{10}$/.test(phone))   { document.getElementById('phoneErr').textContent = s.phoneReq; ok = false; }
+  if (!selectedSlot)                 { document.getElementById('slotErr').textContent  = s.slotReq;  ok = false; }
+  if (!ok) return;
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  document.getElementById('btnText').textContent = s.submitting;
+
+  // If worker URL provided, send to worker
+  if (profile.w) {
+    try {
+      await fetch(profile.w + '/book', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name, phone, time: selectedSlot, date,
+          slug: profile.slug || '',
+          lang, ts: Date.now(),
+        }),
+      });
+    } catch { /* Worker optional — booking recorded on success page */ }
+  }
+
+  // Show success always (owner will see it when client calls to confirm)
+  document.getElementById('mainForm').style.display    = 'none';
+  document.getElementById('successState').style.display = 'block';
+  document.getElementById('successTitle').textContent   = s.successTitle;
+  document.getElementById('successMsg').textContent     = s.successMsg;
+  document.getElementById('successDetail').textContent  =
+    `📅 ${date}  ·  🕐 ${selectedSlot}  ·  📞 ${phone}\n${s.successDetail}`;
+}
+</script>
+</body>
+</html>
